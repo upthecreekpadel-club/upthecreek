@@ -29,6 +29,10 @@ const providerVariant: Record<string, 'default' | 'info'> = {
 
 const labels: Record<string,string> = { order_received:'Order received',ordered_sellshirts:'Ordered from SellShirts',dispatched:'Dispatched',delivered:'Delivered',cancelled:'Cancelled',failed:'Failed' };
 
+function formatEmailSentAt(value: string): string {
+  return new Date(value).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
+}
+
 function OrderCard({
   order,
   token,
@@ -72,6 +76,7 @@ function OrderCard({
     setStatus(shown.status);
     setRoyalMailTracking(shown.royalMailTracking ?? '');
     setExternalOrderRef(shown.externalOrderRef ?? '');
+    setConfirmationSent(Boolean(shown.confirmationEmailSentAt));
   }, [detail, order.status]);
 
   async function toggleExpanded() {
@@ -185,7 +190,19 @@ function OrderCard({
     try {
       if(emailKind==='dispatch') await adminSendDispatchEmail(token,order.id,recipient.trim());
       else await adminSendOrderConfirmation(token, order.id, recipient.trim());
-      if(!test && emailKind==='confirmation')setConfirmationSent(true);
+      if (!test) {
+        const sentDetails = emailKind === 'dispatch'
+          ? await adminPreviewDispatchEmail(token, order.id)
+          : await adminPreviewOrderConfirmation(token, order.id);
+        const updated: Order = {
+          ...(detail ?? order),
+          ...(emailKind === 'dispatch'
+            ? { dispatchEmailSentAt: sentDetails.sentAt }
+            : { confirmationEmailSentAt: sentDetails.sentAt }),
+        };
+        setDetail(updated);
+        onFulfilled(updated);
+      }
       setPreviewOpen(false);
     } catch(e) { setConfirmationError(e instanceof Error ? e.message : 'Email failed'); }
     finally {setConfirmationSending(false);}
@@ -226,6 +243,16 @@ function OrderCard({
               </p>
             ) : (
               <p className="mt-1 text-xs text-gray-400 dark:text-gray-500">No voucher used</p>
+            )}
+            {order.confirmationEmailSentAt && (
+              <p className="mt-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                Order confirmation sent · {formatEmailSentAt(order.confirmationEmailSentAt)}
+              </p>
+            )}
+            {order.dispatchEmailSentAt && (
+              <p className="mt-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                Dispatch note sent · {formatEmailSentAt(order.dispatchEmailSentAt)}
+              </p>
             )}
           </div>
           <span className="shrink-0 text-base font-bold text-gray-900 dark:text-gray-100">{formatPrice(order.amountTotal)}</span>
@@ -268,6 +295,27 @@ function OrderCard({
                   ) : (
                     <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">No voucher used</p>
                   )}
+                </div>
+                <div className="rounded-xl border border-gray-200 bg-white p-3 dark:border-gray-700 dark:bg-gray-950">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">Customer emails</p>
+                  <div className="mt-2 space-y-2 text-sm">
+                    <p className="flex flex-wrap items-center justify-between gap-2">
+                      <span>Order confirmation</span>
+                      {shown.confirmationEmailSentAt ? (
+                        <Badge variant="success">Sent · {formatEmailSentAt(shown.confirmationEmailSentAt)}</Badge>
+                      ) : (
+                        <Badge variant="default">Not sent</Badge>
+                      )}
+                    </p>
+                    <p className="flex flex-wrap items-center justify-between gap-2">
+                      <span>Dispatch note</span>
+                      {shown.dispatchEmailSentAt ? (
+                        <Badge variant="success">Sent · {formatEmailSentAt(shown.dispatchEmailSentAt)}</Badge>
+                      ) : (
+                        <Badge variant="default">Not sent</Badge>
+                      )}
+                    </p>
+                  </div>
                 </div>
                                   {shown.error && (
                   <div className="rounded-lg bg-red-50 dark:bg-red-900/20 p-3">
