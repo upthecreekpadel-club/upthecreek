@@ -218,7 +218,7 @@ function OrderCard({
       <button type="button" onClick={() => void toggleExpanded()} className="w-full rounded-2xl border border-gray-200 bg-white p-4 text-left shadow-sm transition-colors hover:border-gray-400 dark:border-gray-800 dark:bg-gray-950 dark:hover:border-gray-600" aria-label={`Open order for ${order.customerEmail}`}>
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="truncate text-sm font-semibold text-gray-900 dark:text-gray-100">{order.customerEmail}</p>
+            <p className="break-all text-sm font-semibold text-gray-900 dark:text-gray-100">{order.customerEmail}</p>
             <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{formatDate(order.createdAt)}</p>
             {order.discountCode ? (
               <p className="mt-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
@@ -322,6 +322,14 @@ function OrderCard({
                       )}
                     </div>
                   </div>
+                </div>
+
+                <div className="rounded-xl border border-gray-200 bg-white p-3 dark:border-gray-700 dark:bg-gray-950">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">Buyer</p>
+                  <p className="mt-1 text-sm font-semibold text-gray-900 dark:text-gray-100">{shown.customerName || shown.shippingName || 'Name not provided'}</p>
+                  <a href={`mailto:${shown.customerEmail}`} className="mt-1 inline-block break-all text-sm font-medium text-navy-800 underline underline-offset-2 dark:text-blue-300">
+                    {shown.customerEmail}
+                  </a>
                 </div>
 
                 <div className="rounded-lg border border-gray-200 bg-white p-3 dark:border-gray-700 dark:bg-gray-950">
