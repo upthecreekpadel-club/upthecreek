@@ -207,6 +207,8 @@ export interface Order {
   royalMailTracking: string | null;
   discountCode: string | null;
   discountAmount: number;
+  confirmationEmailSentAt?: string | null;
+  dispatchEmailSentAt?: string | null;
   shippingName: string;
   shippingPhone: string;
   shippingAddress1: string;
