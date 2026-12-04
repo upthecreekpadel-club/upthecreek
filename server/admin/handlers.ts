@@ -1,6 +1,7 @@
 import type { Env } from '../../types/env.js';
 import { DEFAULT_SIZE_OPTIONS } from '../../types/catalog.js';
 import type {
+  Order,
   PrintifyVariant,
   PrintifyProductImage,
   OrderStatus,
@@ -67,18 +68,48 @@ import {
 } from '../partner-stock-orders/repository.js';
 import { logger } from '../logging.js';
 import { deleteAsset, storeAssetAtKey, storeAssetData } from '../assets/storage.js';
+import { ensureEmailTables } from '../notifications/google.js';
+
+async function addOrderEmailMarkers(env: Env, orders: Order[]) {
+  await ensureEmailTables(env);
+  if (orders.length === 0) return orders;
+  const placeholders = orders.map(() => '?').join(', ');
+  const result = await env.DB.prepare(`
+    SELECT o.id,
+           confirmation.sent_at AS confirmation_email_sent_at,
+           dispatch.sent_at AS dispatch_email_sent_at
+    FROM orders o
+    LEFT JOIN order_confirmation_emails confirmation ON confirmation.order_id = o.id
+    LEFT JOIN order_dispatch_emails dispatch ON dispatch.order_id = o.id
+    WHERE o.id IN (${placeholders})
+  `).bind(...orders.map((order) => order.id)).all<{
+    id: string;
+    confirmation_email_sent_at: string | null;
+    dispatch_email_sent_at: string | null;
+  }>();
+  const markers = new Map((result.results ?? []).map((row) => [row.id, row]));
+  return orders.map((order) => {
+    const marker = markers.get(order.id);
+    return {
+      ...order,
+      confirmationEmailSentAt: marker?.confirmation_email_sent_at ?? null,
+      dispatchEmailSentAt: marker?.dispatch_email_sent_at ?? null,
+    };
+  });
+}
 
 export async function handleListOrders(env: Env, url: URL): Promise<Response> {
   const limit  = Math.min(parseInt(url.searchParams.get('limit') ?? '50'), 100);
   const offset = parseInt(url.searchParams.get('offset') ?? '0');
   const orders = await listOrders(env.DB, limit, offset);
-  return json({ orders });
+  return json({ orders: await addOrderEmailMarkers(env, orders) });
 }
 
 export async function handleGetOrder(env: Env, id: string): Promise<Response> {
   const order = await getOrderWithItems(env.DB, id);
   if (!order) return json({ error: 'Order not found' }, 404);
-  return json({ order });
+  const [withMarkers] = await addOrderEmailMarkers(env, [order]);
+  return json({ order: withMarkers });
 }
 
 export async function handleGetOrderReceipt(env: Env, id: string): Promise<Response> {
