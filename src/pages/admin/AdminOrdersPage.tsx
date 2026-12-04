@@ -220,6 +220,13 @@ function OrderCard({
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold text-gray-900 dark:text-gray-100">{order.customerEmail}</p>
             <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{formatDate(order.createdAt)}</p>
+            {order.discountCode ? (
+              <p className="mt-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                Voucher used: {order.discountCode}
+              </p>
+            ) : (
+              <p className="mt-1 text-xs text-gray-400 dark:text-gray-500">No voucher used</p>
+            )}
           </div>
           <span className="shrink-0 text-base font-bold text-gray-900 dark:text-gray-100">{formatPrice(order.amountTotal)}</span>
         </div>
@@ -251,6 +258,17 @@ function OrderCard({
   </div>
   {statusError && <p className="mt-2 text-xs text-red-600">{statusError}</p>}
 </div>
+                <div className="rounded-xl border border-gray-200 bg-white p-3 dark:border-gray-700 dark:bg-gray-950">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">Voucher</p>
+                  {shown.discountCode ? (
+                    <div className="mt-1 flex flex-wrap items-baseline justify-between gap-2">
+                      <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">Used: {shown.discountCode}</p>
+                      {shown.discountAmount > 0 && <p className="text-sm text-gray-600 dark:text-gray-300">Discount: {formatPrice(shown.discountAmount)}</p>}
+                    </div>
+                  ) : (
+                    <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">No voucher used</p>
+                  )}
+                </div>
                                   {shown.error && (
                   <div className="rounded-lg bg-red-50 dark:bg-red-900/20 p-3">
                     <p className="text-xs font-medium text-red-700 dark:text-red-400">Error</p>
