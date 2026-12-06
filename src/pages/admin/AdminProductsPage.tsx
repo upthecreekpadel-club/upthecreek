@@ -1,6 +1,7 @@
+import { Link } from 'react-router-dom';
 import { useState, useEffect, useCallback, useRef, type ReactNode, type Ref, type PointerEvent } from 'react';
 import type { Product, PricingMatrixRow, CatalogRange } from '../../../types/index.js';
-import { adminCreateProduct, adminDeleteProduct, adminDeleteProductImage, adminFetchProducts, adminFetchRanges, adminGetSettings, adminReorderProductImages, adminUpdateProduct, adminUpdateProductImage, adminUpdateSettings, adminUploadProductImage, adminUploadProductImageFolder, adminUploadSizeGuideImage } from '../../lib/api.js';
+import { adminCreateProduct, adminDeleteProduct, adminDeleteProductImage, adminFetchProducts, adminFetchRanges, adminGetSettings, adminReorderProductImages, adminUpdateProduct, adminUpdateProductImage, adminUpdateSettings, adminUploadProductImage, adminUploadProductImageFolder } from '../../lib/api.js';
 import { useAdminToken } from '../../hooks/useAdmin.js';
 import { Button } from '../../components/ui/Button.js';
 import { PageLoader } from '../../components/ui/LoadingSpinner.js';
@@ -484,7 +485,6 @@ function ProductRow({
   const [initialsPlacements,setInitialsPlacements]=useState(product.initialsPlacements ?? {});
   const [placementColor,setPlacementColor]=useState(product.colors[0]?.name ?? '');
   const [placementOpen,setPlacementOpen]=useState(false);
-  const [sizeGuideUploadFile, setSizeGuideUploadFile] = useState<File | null>(null);
   const [imageModalOpen, setImageModalOpen] = useState(false);
   const [imageUploadFiles, setImageUploadFiles] = useState<File[]>([]);
   const [imageUploadPreviews, setImageUploadPreviews] = useState<Array<{ file: File; previewUrl: string }>>([]);
@@ -501,8 +501,6 @@ function ProductRow({
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pricingModalOpen, setPricingModalOpen] = useState(false);
-  const [sizeGuideUploading, setSizeGuideUploading] = useState(false);
-  const [sizeGuideUploadError, setSizeGuideUploadError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
   const pricingCustomRef = useRef(Boolean(product.pricingMatrix));
   const titleRef = useRef<HTMLInputElement | null>(null);
@@ -597,24 +595,6 @@ function ProductRow({
         ? current.filter((value) => value !== size)
         : [...current.filter((value) => value !== size), size];
     });
-  }
-
-  async function handleUploadSizeGuide() {
-    if (!sizeGuideUploadFile) {
-      setSizeGuideUploadError('Choose an image first');
-      return;
-    }
-
-    setSizeGuideUploading(true);
-    setSizeGuideUploadError(null);
-    try {
-      await adminUploadSizeGuideImage(token, product.printifyId, sizeGuideUploadFile);
-      setSizeGuideUploadFile(null);
-    } catch (err) {
-      setSizeGuideUploadError(err instanceof Error ? err.message : 'Upload failed');
-    } finally {
-      setSizeGuideUploading(false);
-    }
   }
 
   async function handleUploadProductImage() {
@@ -1273,17 +1253,9 @@ function ProductRow({
                 </button>
                 {imageError && <div className="text-xs text-red-600 dark:text-red-400">{imageError}</div>}
 
-                <div className="rounded-xl border border-gray-100 bg-gray-50 p-3 space-y-3 dark:border-gray-800 dark:bg-gray-950">
-                  <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">Size guide</p>
-                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                    <input type="file" accept="image/*" onChange={(e) => setSizeGuideUploadFile(e.target.files?.[0] ?? null)} className="block w-full text-xs text-gray-500 file:mr-3 file:rounded-lg file:border-0 file:bg-navy-800 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white hover:file:bg-navy-700 dark:text-gray-400" />
-                    <button type="button" onClick={handleUploadSizeGuide} disabled={sizeGuideUploading} className="w-full rounded-lg bg-navy-800 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-navy-700 disabled:opacity-50 sm:w-auto">
-                      {sizeGuideUploading ? 'Uploading…' : 'Upload'}
-                    </button>
-                  </div>
-                  {sizeGuideUploadFile && <div className="text-[11px] text-gray-500 dark:text-gray-400">Selected: {sizeGuideUploadFile.name}</div>}
-                  {sizeGuideUploadError && <div className="text-xs text-red-600 dark:text-red-400">{sizeGuideUploadError}</div>}
-                </div>
+                <Link to="/admin/catalog#size-guides" className="block text-sm font-semibold underline">
+                  Manage garment size guides in Catalog
+                </Link>
               </div>
 
               <div className="space-y-3 overflow-y-auto pr-1">

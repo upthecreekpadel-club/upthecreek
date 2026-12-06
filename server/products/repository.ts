@@ -1,3 +1,4 @@
+import { withGarmentSizeGuide } from '../../types/size-guides.js';
 import type { D1Database } from '@cloudflare/workers-types';
 import type {
   Product,
@@ -416,10 +417,13 @@ function applyEffectivePartnerPrice(product: Product, pricingRows: ReturnType<ty
   };
 }
 
-async function withEffectivePartnerPricing(db: D1Database, products: Product[]): Promise<Product[]> {
+async function withEffectiveCatalogue(db: D1Database, products: Product[], includeGarmentGuide = false): Promise<Product[]> {
   const settings = await getAllSettings(db);
   const { pricingRows } = parseCatalogSettings(settings);
-  return products.map((product) => applyEffectivePartnerPrice(product, pricingRows));
+  return products.map((product) => {
+    const priced = applyEffectivePartnerPrice(product, pricingRows);
+    return includeGarmentGuide ? withGarmentSizeGuide(priced, settings) : priced;
+  });
 }
 
 async function filterProductsByChannel(
@@ -441,7 +445,7 @@ export async function getAllProducts(
     .all<ProductRow>();
   const products = (result.results ?? []).map((row) => parseProduct(row, 'public'));
   const visibleProducts = await filterProductsByChannel(db, products, channel);
-  return withEffectivePartnerPricing(db, visibleProducts);
+  return withEffectiveCatalogue(db, visibleProducts, true);
 }
 
 export async function getProductById(
@@ -454,9 +458,10 @@ export async function getProductById(
     .bind(id)
     .first<ProductRow>();
   if (!row) return null;
-  const [product] = await withEffectivePartnerPricing(
+  const [product] = await withEffectiveCatalogue(
     db,
     await filterProductsByChannel(db, [parseProduct(row, 'public')], channel),
+    true,
   );
   return product;
 }
@@ -470,7 +475,7 @@ export async function getProductByPrintifyId(
     .bind(printifyId)
     .first<ProductRow>();
   if (!row) return null;
-  const [product] = await withEffectivePartnerPricing(db, [parseProduct(row, 'public')]);
+  const [product] = await withEffectiveCatalogue(db, [parseProduct(row, 'public')]);
   return product;
 }
 
@@ -479,7 +484,7 @@ export async function getAllProductsForAdmin(db: D1Database): Promise<Product[]>
     .prepare('SELECT * FROM products ORDER BY title')
     .all<ProductRow>();
   const products = (result.results ?? []).map((row) => parseProduct(row, 'admin'));
-  return withEffectivePartnerPricing(db, products);
+  return withEffectiveCatalogue(db, products);
 }
 
 export async function listProductPrintifyIds(db: D1Database): Promise<string[]> {
@@ -609,7 +614,7 @@ export async function getProductByPrintifyIdForAdmin(
     .bind(printifyId)
     .first<ProductRow>();
   if (!row) return null;
-  const [product] = await withEffectivePartnerPricing(db, [parseProduct(row, 'admin')]);
+  const [product] = await withEffectiveCatalogue(db, [parseProduct(row, 'admin')]);
   return product;
 }
 

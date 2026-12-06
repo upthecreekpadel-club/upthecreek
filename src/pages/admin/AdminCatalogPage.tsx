@@ -1,3 +1,4 @@
+import { CatalogSizeGuides } from '../../components/admin/CatalogSizeGuides.js';
 import { useCallback, useEffect, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import { adminGetSettings, adminUpdateSettings } from '../../lib/api.js';
 import { useAdminToken } from '../../hooks/useAdmin.js';
@@ -53,6 +54,7 @@ export default function AdminCatalogPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [guideRevision, setGuideRevision] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [audienceModalOpen, setAudienceModalOpen] = useState(false);
   const [productModalOpen, setProductModalOpen] = useState(false);
@@ -175,6 +177,7 @@ export default function AdminCatalogPage() {
       setProducts(nextProducts);
       setPricingRows(nextPricingRows);
       setSaved(true);
+      setGuideRevision((current) => current + 1);
       setGarmentModalOpen(false);
       setTimeout(() => setSaved(false), 2500);
     } catch (err) {
@@ -200,6 +203,7 @@ export default function AdminCatalogPage() {
         pricingRows,
       }));
       setSaved(true);
+      setGuideRevision((current) => current + 1);
       setTimeout(() => setSaved(false), 2500);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to save catalog options');
@@ -292,6 +296,8 @@ export default function AdminCatalogPage() {
           </button>
         </div>
       </div>
+
+      {token && <CatalogSizeGuides token={token} revision={guideRevision} />}
 
       <PricingMatrixTable
         title="Online pricing (retail)"

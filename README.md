@@ -91,3 +91,9 @@ Admin:
 
 - Orders are recorded in D1 and fulfilled manually by the team.
 - The product and basket flow is driven by the cached product records in the database.
+
+### Garment size guides
+
+In **Admin → Catalog → Garment size guides**, choose the exact base garment and upload its chart (PNG, JPEG or WebP). You can also preview a chart already attached to a listing for that blank and promote it to the shared chart once you've checked the measurements. Saving a catalogue chart applies it to every listing with that exact garment selection. Existing listing charts stay intact and continue to show until a shared chart has been set.
+
+The customer can open **Size guide** on the product page before choosing a size. Accessories are excluded. If a chart hasn't been supplied, customers see an unavailable message instead of another garment's measurements. The catalogue flags missing guides and clothing that has not been assigned a base garment.

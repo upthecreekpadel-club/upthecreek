@@ -1,3 +1,4 @@
+import { isGarment } from '../../types/size-guides.js';
 import { useState, useMemo, memo, useRef, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useProduct } from '../hooks/useProduct.js';
@@ -70,6 +71,25 @@ export default function ProductPage({
   const [basketMessage, setBasketMessage] = useState<string | null>(null);
   const [basketOptionsOpen, setBasketOptionsOpen] = useState(false);
   const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
+  const [sizeGuideImageFailed, setSizeGuideImageFailed] = useState(false);
+  const sizeGuideCloseRef = useRef<HTMLButtonElement | null>(null);
+  useEffect(() => {
+    setSizeGuideOpen(false);
+    setSizeGuideImageFailed(false);
+  }, [productId, product?.sizeGuideImage]);
+  useEffect(() => {
+    if (!sizeGuideOpen) return;
+    const previousFocus = document.activeElement;
+    sizeGuideCloseRef.current?.focus();
+    const close = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setSizeGuideOpen(false);
+    };
+    window.addEventListener('keydown', close);
+    return () => {
+      window.removeEventListener('keydown', close);
+      if (previousFocus instanceof HTMLElement) previousFocus.focus();
+    };
+  }, [sizeGuideOpen]);
   const { addToBasket, itemCount } = useBasket();
   const displayColors = product
     ? (() => {
@@ -198,6 +218,7 @@ export default function ProductPage({
     return <ErrorMessage message={error ?? 'Product not found'} />;
   }
 
+  const showSizeGuide = isGarment(product);
   const isHook = /hook/i.test([product.productType,product.garment].join(' '));
   const personalizationLimit = product.personalizationType==='initials'?3:product.personalizationType==='name'?20:56;
   const displayPrice = selectedVariant
@@ -333,6 +354,13 @@ export default function ProductPage({
               <p className="text-sm font-semibold text-emerald-600">{basketMessage}</p>
             )}
 
+            {showSizeGuide && (
+              <button type="button" aria-haspopup="dialog" onClick={() => setSizeGuideOpen(true)}
+                className="self-start py-1 text-sm font-semibold text-navy-800 underline underline-offset-2">
+                Size guide
+              </button>
+            )}
+
             {/* CTA */}
             <Button
               size="lg"
@@ -422,7 +450,7 @@ export default function ProductPage({
             <div className="mt-6 flex items-center justify-between gap-3">
               <span className="text-xs font-bold uppercase tracking-widest text-gray-400">Size</span>
               <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
-              {product.sizeGuideImage && (
+              {showSizeGuide && (
                 <button
                   type="button"
                   onClick={() => setSizeGuideOpen(true)}
@@ -525,12 +553,13 @@ export default function ProductPage({
         </div>
       )}
       {/* ── Size guide modal ────────────────────────────────────── */}
-      {sizeGuideOpen && product.sizeGuideImage && (
+      {sizeGuideOpen && showSizeGuide && (
         <div
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-navy-900/70 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-[80] flex items-center justify-center bg-navy-900/70 p-4 backdrop-blur-sm"
           onClick={() => setSizeGuideOpen(false)}
         >
           <div
+            role="dialog" aria-modal="true" aria-label="Size guide"
             className="relative max-w-2xl w-full rounded-3xl bg-white overflow-hidden shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
@@ -546,6 +575,7 @@ export default function ProductPage({
               <button
                 onClick={() => setSizeGuideOpen(false)}
                 className="flex h-8 w-8 items-center justify-center rounded-full text-gray-400 hover:bg-gray-100 hover:text-navy-800 transition-colors"
+                ref={sizeGuideCloseRef}
                 aria-label="Close size guide"
               >
                 <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -554,11 +584,15 @@ export default function ProductPage({
               </button>
             </div>
             <div className="p-4">
-              <img
-                src={product.sizeGuideImage}
-                alt="Size guide"
-                className="w-full object-contain max-h-[70vh]"
-              />
+              {product.sizeGuideImage && !sizeGuideImageFailed ? (
+                <img src={product.sizeGuideImage} alt={`Size chart for ${product.title}`}
+                  onError={() => setSizeGuideImageFailed(true)} className="max-h-[70dvh] w-full object-contain" />
+              ) : (
+                <p className="p-2 text-sm text-gray-700">
+                  The size chart for this garment is not available right now.{' '}
+                  <a href="mailto:hello@upthecreekpadel.club" className="font-semibold underline">Ask us about sizing</a>.
+                </p>
+              )}
             </div>
           </div>
         </div>

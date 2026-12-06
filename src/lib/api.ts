@@ -356,30 +356,6 @@ export async function adminDeleteProduct(
   }
 }
 
-export async function adminUploadSizeGuideImage(
-  token: string,
-  printifyId: string,
-  file: File,
-): Promise<{ sizeGuideImage: string }> {
-  const form = new FormData();
-  form.append('file', file);
-
-  const res = await fetch(`/api/admin/products/${printifyId}`, {
-    method: 'PATCH',
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
-    body: form,
-  });
-
-  if (!res.ok) {
-    const body = await res.json().catch(() => ({ error: res.statusText })) as { error?: string };
-    throw new Error(body.error ?? `HTTP ${res.status}`);
-  }
-
-  return res.json() as Promise<{ sizeGuideImage: string }>;
-}
-
 export async function adminUploadProductImage(
   token: string,
   printifyId: string,
@@ -705,4 +681,19 @@ export async function submitPartnerStockOrder(
     method: 'POST',
     body: JSON.stringify(data),
   });
+}
+
+export function adminFetchGarmentGuides(token: string): Promise<{
+  garments: import('../../types/size-guides.js').CatalogGarmentGuide[];
+  unassigned: number;
+}> {
+  return adminFetch('/api/admin/catalog-size-guides', token);
+}
+
+export function adminSaveGarmentGuide(token: string, garment: string, source: File | string): Promise<{ sizeGuideImage: string }> {
+  const form = new FormData();
+  form.set('garment', garment);
+  if (typeof source === 'string') form.set('listingId', source);
+  else form.set('file', source);
+  return adminFetch('/api/admin/catalog-size-guides', token, { method: 'POST', body: form });
 }
