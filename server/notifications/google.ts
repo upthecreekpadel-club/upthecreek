@@ -51,7 +51,7 @@ export async function completeGoogleAuth(env: Env, origin: string, state: string
 function mimeBase64(value:string):string {
   const bytes=enc.encode(value);
   let binary='';for(let i=0;i<bytes.length;i++)binary+=String.fromCharCode(bytes[i]);
-  return btoa(binary).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+  return btoa(binary).replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=+$/,'');
 }
 function safe(v:string):string {return v.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c] || c));}
 export const DEFAULT_CONFIRMATION_SUBJECT = 'Thanks for your order | Up The Creek Padel';
@@ -65,23 +65,31 @@ export async function renderGoogleOrderConfirmation(env: Env, order: Order, kind
   const {getSetting}=await import('../settings/repository.js');
   const subjectTemplate=(await getSetting(env.DB,kind === 'dispatch' ? 'dispatch_email_subject' : 'confirmation_email_subject')) || (kind === 'dispatch' ? DEFAULT_DISPATCH_SUBJECT : DEFAULT_CONFIRMATION_SUBJECT);
   const bodyTemplate=(await getSetting(env.DB,kind === 'dispatch' ? 'dispatch_email_body' : 'confirmation_email_body')) || (kind === 'dispatch' ? DEFAULT_DISPATCH_BODY : DEFAULT_CONFIRMATION_BODY);
+  const trackingReference=(order.royalMailTracking || '').trim().replace(/\\s+/g,'');
   const variables: Record<string,string>={
-    first_name: (order.customerName || order.shippingName || '').trim().split(/\s+/)[0] || 'there',
+    first_name: (order.customerName || order.shippingName || '').trim().split(/\\s+/)[0] || 'there',
     order_reference: order.id.slice(0,8).toUpperCase(),
     royal_mail_tracking: order.royalMailTracking || 'Not provided yet',
-    tracking_url: order.royalMailTracking ? 'https://www.royalmail.com/track-your-item' : 'https://www.royalmail.com/track-your-item',
+    tracking_url: trackingReference ? 'https://www.royalmail.com/portal/rm/track?trackNumber='+encodeURIComponent(trackingReference) : 'https://www.royalmail.com/track-your-item',
     items: (order.items || []).map(i => i.quantity+' × '+i.title+' ('+i.color+', '+i.size+')'+(i.personalization ? ' — Personalisation: '+i.personalization : '')).join('\n'),
   };
-  const expand=(s:string)=>s.replace(/\{\{(first_name|order_reference|items|royal_mail_tracking|tracking_url)\}\}/g,(_m,key:string)=>variables[key] || '');
-  const subject=expand(subjectTemplate).replace(/[\r\n]+/g,' ').trim();
+  const expand=(s:string)=>s.replace(/\\{\\{(first_name|order_reference|items|royal_mail_tracking|tracking_url)\\}\\}/g,(_m,key:string)=>variables[key] || '');
+  const subject=expand(subjectTemplate).replace(/[\\r\\n]+/g,' ').trim();
   const hasTrackingField=bodyTemplate.includes('{{royal_mail_tracking}}');
-  const trackingSuffix=kind==='dispatch' && order.royalMailTracking && !hasTrackingField ? '\n\nRoyal Mail tracking: '+order.royalMailTracking+'\nTrack your parcel: https://www.royalmail.com/track-your-item' : '';
-  const text=expand(bodyTemplate)+trackingSuffix;
+  const hasTrackingUrlField=bodyTemplate.includes('{{tracking_url}}');
+  const trackingSuffixParts:string[]=[];
+  if(kind==='dispatch' && trackingReference) {
+    if(!hasTrackingField) trackingSuffixParts.push('Royal Mail tracking: '+variables.royal_mail_tracking);
+    if(!hasTrackingUrlField) trackingSuffixParts.push('Track your parcel: '+variables.tracking_url);
+  }
+  const text=expand(bodyTemplate)+(trackingSuffixParts.length?'\\n\\n'+trackingSuffixParts.join('\\n'):'');
   const wordmark='https://upthecreekpadel.club/Wordmark_White.png';
   const logo='https://upthecreekpadel.club/UTC_Logo_White_Trans_BG.png';
+  const trackingUrl=safe(variables.tracking_url);
+  const htmlText=safe(text).split(trackingUrl).join('<a href="'+trackingUrl+'" style="color:#202527;text-decoration:underline">'+trackingUrl+'</a>');
   const html='<div style="margin:0;padding:32px 16px;background:#f4f4f1;font-family:Arial,Helvetica,sans-serif;color:#222"><div style="max-width:560px;margin:0 auto;background:#fff;border:1px solid #e6e6e1">'
   +'<div style="background:#202527;padding:26px 28px;text-align:center"><img src="'+wordmark+'" alt="Up The Creek Padel" width="320" style="display:block;width:100%;max-width:320px;height:auto;margin:0 auto;border:0"></div>'
-  +'<div style="padding:30px 28px 34px"><div style="font-size:16px;line-height:1.7;white-space:pre-wrap;color:#222">'+safe(text)+'</div></div>'
+  +'<div style="padding:30px 28px 34px"><div style="font-size:16px;line-height:1.7;white-space:pre-wrap;color:#222">'+htmlText+'</div></div>'
   +'<div style="background:#d7f23b;height:6px"></div></div></div>';
   return {subject,html,text};
 }
@@ -91,14 +99,14 @@ export async function sendGoogleOrderConfirmation(env:Env, order:Order, recipien
   const saved=await env.DB.prepare('SELECT encrypted_token FROM google_mail_auth WHERE id=1').first<{encrypted_token:string}>();
   if(!saved) throw new Error('Connect Google Workspace in Admin Settings first');
   const to=(recipient || order.customerEmail).trim();
-  if (!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(to) || /[\r\n]/.test(to)) throw new Error('Invalid recipient email address');
+  if (!/^[^\\s@<>]+@[^\\s@<>]+\\.[^\\s@<>]+$/.test(to) || /[\\r\\n]/.test(to)) throw new Error('Invalid recipient email address');
   const {html, text:message, subject}=await renderGoogleOrderConfirmation(env,order,kind);
   const refresh=await decrypt(env,saved.encrypted_token);
   const tokenRes=await fetch('https://oauth2.googleapis.com/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({client_id:env.GOOGLE_CLIENT_ID!,client_secret:env.GOOGLE_CLIENT_SECRET!,refresh_token:refresh,grant_type:'refresh_token'})});
   const token=await tokenRes.json() as {access_token?:string};
   if(!tokenRes.ok || !token.access_token) throw new Error('Google authorisation expired. Reconnect in Settings.');
   const boundary='utc-'+crypto.randomUUID();
-  const mime=['From: Up The Creek Padel <'+sender+'>','To: '+to,'Reply-To: '+sender,'Subject: '+subject,'MIME-Version: 1.0','Content-Type: multipart/alternative; boundary="'+boundary+'"','','--'+boundary,'Content-Type: text/plain; charset=UTF-8','',''+message,'--'+boundary,'Content-Type: text/html; charset=UTF-8','',html,'--'+boundary+'--'].join('\r\n');
+  const mime=['From: Up The Creek Padel <'+sender+'>','To: '+to,'Reply-To: '+sender,'Subject: '+subject,'MIME-Version: 1.0','Content-Type: multipart/alternative; boundary="'+boundary+'"','','--'+boundary,'Content-Type: text/plain; charset=UTF-8','',''+message,'--'+boundary,'Content-Type: text/html; charset=UTF-8','',html,'--'+boundary+'--'].join('\\r\\n');
   const res=await fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send',{method:'POST',headers:{Authorization:'Bearer '+token.access_token,'Content-Type':'application/json'},body:JSON.stringify({raw:mimeBase64(mime)})});
   if(!res.ok) throw new Error('Gmail rejected the message ('+res.status+'). Confirm the Orders sending alias in Gmail.');
 }
