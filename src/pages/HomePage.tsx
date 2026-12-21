@@ -5,6 +5,7 @@ import { ProductGrid } from '../components/product/ProductGrid.js';
 import { PageLoader } from '../components/ui/LoadingSpinner.js';
 import { ErrorMessage } from '../components/ui/ErrorMessage.js';
 import { fetchHomepageReviews } from '../lib/api.js';
+import { useRanges } from '../hooks/useRanges.js';
 
 interface HomepageReview {
   id: string;
@@ -54,7 +55,15 @@ function ReviewCarousel({ reviews }: { reviews: HomepageReview[] }) {
 
 export default function HomePage() {
   const { products, loading, error } = useProducts('storefront');
+  const { ranges, loading: rangesLoading, error: rangesError } = useRanges('storefront');
   const { hash } = useLocation();
+
+  const orderedRanges = ranges
+    .filter((range) => range.storefrontEnabled)
+    .slice()
+    .sort((left, right) => left.sortOrder - right.sortOrder || left.name.localeCompare(right.name));
+  const rangedProductIds = new Set(orderedRanges.map((range) => range.id));
+  const unassignedProducts = products.filter((product) => !product.rangeId || !rangedProductIds.has(product.rangeId));
   const [reviews, setReviews] = useState<HomepageReview[]>([]);
 
   useEffect(() => {
@@ -64,8 +73,8 @@ export default function HomePage() {
   }, []);
 
   useEffect(() => {
-    if (hash === '#collection') {
-      const el = document.getElementById('collection');
+    if (hash) {
+      const el = document.getElementById(decodeURIComponent(hash.slice(1)));
       if (el) el.scrollIntoView({ behavior: 'smooth' });
     }
   }, [hash]);
@@ -128,25 +137,76 @@ export default function HomePage() {
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-10 pb-20 sm:pt-12 sm:pb-28">
           <div className="mb-14 flex justify-center">
             <h2 className="mt-0 flex flex-col items-center gap-1 text-center text-3xl font-black tracking-tight text-navy-800 sm:text-4xl">
-              <span className="block">The</span>
+              <span className="block">Explore the</span>
               <img
                 src="/Wordmark_Black.png"
                 alt="Up the Creek"
                 className="h-16 w-auto object-contain sm:h-20 lg:h-24"
               />
-              <span className="block">Collection</span>
+              <span className="block">Ranges</span>
             </h2>
           </div>
 
-          <div>
-            {loading ? (
-              <PageLoader />
-            ) : error ? (
-              <ErrorMessage message={error} />
-            ) : (
-              <ProductGrid products={products} />
-            )}
-          </div>
+          {rangesLoading || loading ? (
+            <PageLoader />
+          ) : error ? (
+            <ErrorMessage message={error} />
+          ) : rangesError ? (
+            <ErrorMessage message={rangesError} />
+          ) : (
+            <>
+              {orderedRanges.length > 0 && (
+                <nav aria-label="Shop by range" className="mb-12 flex flex-wrap justify-center gap-3">
+                  {orderedRanges.map((range) => (
+                    <a
+                      key={range.id}
+                      href={`#range-${encodeURIComponent(range.id)}`}
+                      className="rounded-full border border-navy-800/15 bg-white px-5 py-3 text-xs font-bold uppercase tracking-[0.16em] text-navy-800 transition-colors hover:bg-navy-800 hover:text-white"
+                    >
+                      {range.name}
+                    </a>
+                  ))}
+                  {unassignedProducts.length > 0 && (
+                    <a
+                      href="#more-products"
+                      className="rounded-full border border-navy-800/15 bg-white px-5 py-3 text-xs font-bold uppercase tracking-[0.16em] text-navy-800 transition-colors hover:bg-navy-800 hover:text-white"
+                    >
+                      More products
+                    </a>
+                  )}
+                </nav>
+              )}
+
+              <div className="space-y-16">
+                {orderedRanges.map((range) => {
+                  const rangeProducts = products.filter((product) => product.rangeId === range.id);
+                  if (rangeProducts.length === 0) return null;
+
+                  return (
+                    <section key={range.id} id={`range-${range.id}`} className="scroll-mt-8">
+                      <h3 className="mb-8 border-b border-navy-800/10 pb-4 text-2xl font-black tracking-tight text-navy-800 sm:text-3xl">
+                        {range.name}
+                      </h3>
+                      <ProductGrid products={rangeProducts} />
+                    </section>
+                  );
+                })}
+
+                {unassignedProducts.length > 0 && (
+                  <section id="more-products" className="scroll-mt-8">
+                    <h3 className="mb-8 border-b border-navy-800/10 pb-4 text-2xl font-black tracking-tight text-navy-800 sm:text-3xl">
+                      {orderedRanges.length > 0 ? 'More products' : 'Shop the collection'}
+                    </h3>
+                    <ProductGrid products={unassignedProducts} />
+                  </section>
+                )}
+
+                {products.length === 0 && orderedRanges.length === 0 && (
+                  <ProductGrid products={products} />
+                )}
+              </div>
+            </>
+          )}
 
           <div className="mt-10 flex justify-center">
             <Link
