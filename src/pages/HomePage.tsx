@@ -59,7 +59,7 @@ export default function HomePage() {
   const { hash } = useLocation();
 
   const orderedRanges = ranges
-    .filter((range) => range.storefrontEnabled)
+    .filter((range) => range.storefrontEnabled && products.some((product) => product.rangeId === range.id))
     .slice()
     .sort((left, right) => left.sortOrder - right.sortOrder || left.name.localeCompare(right.name));
   const rangedProductIds = new Set(orderedRanges.map((range) => range.id));
