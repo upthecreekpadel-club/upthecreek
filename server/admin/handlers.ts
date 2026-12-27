@@ -233,6 +233,7 @@ export async function handleCreateRange(env: Env, request: Request): Promise<Res
 export async function handleUpdateRange(env: Env, id: string, request: Request): Promise<Response> {
   let body: {
     name?: string;
+    storefrontPath?: string | null;
     storefrontEnabled?: boolean;
     partnerEnabled?: boolean;
     sortOrder?: number | string;
