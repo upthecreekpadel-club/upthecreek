@@ -39,7 +39,7 @@ export function ProductCard({ product, priceLabel, toPrefix = '/product', showPa
       {/* Image — portrait 3:4 */}
       <div className="relative aspect-[3/4] overflow-hidden rounded-xl bg-gray-100">
         {product.personalizationEnabled && (
-          <span className="absolute left-3 top-3 z-10 rounded-full bg-navy-800 px-3 py-1.5 text-[10px] font-black uppercase tracking-wide text-white shadow-md sm:left-4 sm:top-4 sm:px-3.5 sm:text-xs">
+          <span className="absolute bottom-3 right-3 z-10 rounded-full bg-navy-800 px-3 py-1.5 text-[10px] font-black uppercase tracking-wide text-white shadow-md sm:bottom-4 sm:right-4 sm:px-3.5 sm:text-xs">
             Personalise This
           </span>
         )}
