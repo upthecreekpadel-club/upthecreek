@@ -32,7 +32,7 @@ export default function PicklePage() {
                 </h1>
               </div>
               <img
-                src="/PCKL-black.png"
+                src="/PCKL-logo.svg"
                 alt="PCKL"
                 className="w-20 flex-shrink-0 object-contain brightness-0 invert sm:w-28"
               />
