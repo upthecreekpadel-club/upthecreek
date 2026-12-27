@@ -95,7 +95,7 @@ export async function getRangeById(db: D1Database, id: string): Promise<CatalogR
 }
 
 function normalizeStorefrontPath(value?: string | null): string | null {
-  const path = value?.trim().replace(/^\\/+|\\/+$/g, '').toLowerCase() ?? '';
+  const path = value?.trim().replace(/^\/+|\/+$/g, '').toLowerCase() ?? '';
   if (!path) return null;
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(path)) {
     throw new Error('Storefront path must use letters, numbers, and hyphens only');
