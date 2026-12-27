@@ -1556,6 +1556,15 @@ export default function AdminProductsPage() {
     setRanges(data);
   }, [token]);
 
+  const openDraft = useCallback(async () => {
+    try {
+      await Promise.all([refreshCatalog(), refreshRanges()]);
+    } catch {
+      // Keep the existing options available if a refresh temporarily fails.
+    }
+    setDraftOpen(true);
+  }, [refreshCatalog, refreshRanges]);
+
   const load = useCallback(async () => {
     if (!token) return;
     setLoading(true);
@@ -1592,7 +1601,7 @@ export default function AdminProductsPage() {
           >
             {savingAll ? 'Saving all…' : 'Save all changes'}
           </Button>
-          <Button variant="primary" size="sm" onClick={() => setDraftOpen(true)} className="w-full sm:w-auto">
+          <Button variant="primary" size="sm" onClick={() => void openDraft()} className="w-full sm:w-auto">
             + Add product
           </Button>
           <Button
