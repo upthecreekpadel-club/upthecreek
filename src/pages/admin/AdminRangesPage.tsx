@@ -25,7 +25,7 @@ function emptyDraft(): Draft {
   return {
     name: '',
     storefrontPath: '',
-    storefrontEnabled: true;
+    storefrontEnabled: true,
     partnerEnabled: true,
     sortOrder: '',
   };
@@ -483,7 +483,7 @@ export default function AdminRangesPage() {
                 <span className="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">Storefront page path</span>
                 <input
                   value={draft.storefrontPath}
-                  onChange={(e) => setDraft((current) => ({ ...current, storefrontPath: e.target.value.replace(/^\\/+|\\/+$/g, '').toLowerCase() }))}
+                  onChange={(e) => setDraft((current) => ({ ...current, storefrontPath: e.target.value.replace(/^\/+|\/+$/g, '').toLowerCase() }))}
                   placeholder="Leave blank for the main storefront"
                   className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 dark:border-gray-700 dark:bg-gray-950 dark:text-gray-100"
                 />
