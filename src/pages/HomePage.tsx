@@ -108,13 +108,6 @@ export default function HomePage() {
         {/* dark overlay */}
         <div className="absolute inset-0 bg-navy-900/65" />
 
-        <Link
-          to="/pickle"
-          className="absolute -right-20 top-20 z-20 w-80 rotate-45 bg-brand-400 px-4 py-3 text-center text-[10px] font-black uppercase tracking-[0.14em] text-white shadow-lg transition-colors hover:bg-brand-300 sm:-right-16 sm:top-24 sm:w-96 sm:py-4 sm:text-xs"
-        >
-          Check out our Pickleball collection
-        </Link>
-
         {/* corner brackets */}
         <div className="absolute inset-6 pointer-events-none hidden sm:block">
           <div className="absolute top-0 left-0 w-12 h-12 border-l-2 border-t-2 border-white/10" />
@@ -133,6 +126,12 @@ export default function HomePage() {
           <p className="mt-[50px] whitespace-nowrap text-xs sm:text-base text-white/85 tracking-wide leading-relaxed px-4">
             Original designs for life inside and outside the glass.
           </p>
+          <Link
+            to="/pickle"
+            className="relative z-20 mt-8 block w-full bg-brand-400 px-4 py-3 text-center text-xs font-black uppercase tracking-[0.16em] text-white shadow-lg transition-colors hover:bg-brand-300 sm:py-4 sm:text-sm"
+          >
+            Check out our Pickleball collection
+          </Link>
         </div>
 
         {/* scroll cue */}
