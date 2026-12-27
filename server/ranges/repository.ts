@@ -4,6 +4,7 @@ import type { CatalogRange, CatalogRangeRow } from '../../types/index.js';
 const DEFAULT_RANGE: CatalogRange = {
   id: 'evergreen',
   name: 'Evergreen',
+  storefrontPath: null,
   storefrontEnabled: true,
   partnerEnabled: true,
   sortOrder: 0,
@@ -15,6 +16,7 @@ function parseRangeRow(row: CatalogRangeRow): CatalogRange {
   return {
     id: row.id,
     name: row.name,
+    storefrontPath: row.storefront_path ?? null,
     storefrontEnabled: row.storefront_enabled === 1,
     partnerEnabled: row.partner_enabled === 1,
     sortOrder: row.sort_order,
@@ -28,6 +30,7 @@ export async function ensureRangeSchema(db: D1Database): Promise<void> {
     CREATE TABLE IF NOT EXISTS ranges (
       id                 TEXT PRIMARY KEY,
       name               TEXT NOT NULL,
+      storefront_path    TEXT,
       storefront_enabled INTEGER NOT NULL DEFAULT 1,
       partner_enabled    INTEGER NOT NULL DEFAULT 1,
       sort_order         INTEGER NOT NULL DEFAULT 0,
@@ -91,6 +94,15 @@ export async function getRangeById(db: D1Database, id: string): Promise<CatalogR
   }
 }
 
+function normalizeStorefrontPath(value?: string | null): string | null {
+  const path = value?.trim().replace(/^\\/+|\\/+$/g, '').toLowerCase() ?? '';
+  if (!path) return null;
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(path)) {
+    throw new Error('Storefront path must use letters, numbers, and hyphens only');
+  }
+  return path;
+}
+
 export async function createRange(
   db: D1Database,
   data: {
@@ -102,6 +114,7 @@ export async function createRange(
 ): Promise<CatalogRange> {
   await ensureRangeSchema(db);
   const id = crypto.randomUUID();
+  const storefrontPath = normalizeStorefrontPath(data.storefrontPath);
   const sortOrder = Number.isFinite(data.sortOrder ?? NaN) ? Math.round(data.sortOrder ?? 0) : 0;
   const storefrontEnabled = data.storefrontEnabled !== false;
   const partnerEnabled = data.partnerEnabled !== false;
@@ -109,15 +122,16 @@ export async function createRange(
   await db
     .prepare(`
       INSERT INTO ranges
-        (id, name, storefront_enabled, partner_enabled, sort_order, created_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, datetime('now'), datetime('now'))
+        (id, name, storefront_path, storefront_enabled, partner_enabled, sort_order, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, datetime('now'), datetime('now'))
     `)
-    .bind(id, data.name.trim(), storefrontEnabled ? 1 : 0, partnerEnabled ? 1 : 0, sortOrder)
+    .bind(id, data.name.trim(), storefrontPath, storefrontEnabled ? 1 : 0, partnerEnabled ? 1 : 0, sortOrder)
     .run();
 
   return {
     id,
     name: data.name.trim(),
+    storefrontPath,
     storefrontEnabled,
     partnerEnabled,
     sortOrder,
@@ -131,6 +145,7 @@ export async function updateRange(
   id: string,
   data: {
     name?: string;
+    storefrontPath?: string | null;
     storefrontEnabled?: boolean;
     partnerEnabled?: boolean;
     sortOrder?: number;
@@ -144,12 +159,13 @@ export async function updateRange(
     await db
       .prepare(`
         INSERT OR REPLACE INTO ranges
-          (id, name, storefront_enabled, partner_enabled, sort_order, created_at, updated_at)
-        VALUES (?, ?, ?, ?, ?, datetime('now'), datetime('now'))
+          (id, name, storefront_path, storefront_enabled, partner_enabled, sort_order, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, datetime('now'), datetime('now'))
       `)
       .bind(
         DEFAULT_RANGE.id,
         DEFAULT_RANGE.name,
+        normalizeStorefrontPath(data.storefrontPath),
         data.storefrontEnabled !== false ? 1 : 0,
         data.partnerEnabled !== false ? 1 : 0,
         Number.isFinite(data.sortOrder ?? NaN) ? Math.round(data.sortOrder ?? 0) : 0,
@@ -160,6 +176,7 @@ export async function updateRange(
   }
 
   const name = data.name !== undefined ? data.name.trim() : current.name;
+  const storefrontPath = data.storefrontPath !== undefined ? normalizeStorefrontPath(data.storefrontPath) : current.storefrontPath;
   const storefrontEnabled = data.storefrontEnabled ?? current.storefrontEnabled;
   const partnerEnabled = data.partnerEnabled ?? current.partnerEnabled;
   const sortOrder = data.sortOrder !== undefined ? Math.round(data.sortOrder) : current.sortOrder;
@@ -167,10 +184,10 @@ export async function updateRange(
   await db
     .prepare(`
       UPDATE ranges
-      SET name = ?, storefront_enabled = ?, partner_enabled = ?, sort_order = ?, updated_at = datetime('now')
+      SET name = ?, storefront_path = ?, storefront_enabled = ?, partner_enabled = ?, sort_order = ?, updated_at = datetime('now')
       WHERE id = ?
     `)
-    .bind(name, storefrontEnabled ? 1 : 0, partnerEnabled ? 1 : 0, sortOrder, id)
+    .bind(name, storefrontPath, storefrontEnabled ? 1 : 0, partnerEnabled ? 1 : 0, sortOrder, id)
     .run();
 
   return getRangeById(db, id);
