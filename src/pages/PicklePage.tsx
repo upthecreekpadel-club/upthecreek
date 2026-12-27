@@ -9,7 +9,7 @@ export default function PicklePage() {
   const { products, loading: productsLoading, error: productsError } = useProducts('storefront');
   const { ranges, loading: rangesLoading, error: rangesError } = useRanges('storefront');
   const pickleRanges = ranges
-    .filter((item) => item.storefrontPath === 'pickle')
+    .filter((item) => item.storefrontPages.includes('pickle'))
     .slice()
     .sort((left, right) => left.sortOrder - right.sortOrder || left.name.localeCompare(right.name));
   const rangeIds = new Set(pickleRanges.map((item) => item.id));

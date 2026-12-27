@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useState } from 'react';
-import type { CatalogRange, Product } from '../../../types/index.js';
+import type { CatalogRange, Product, StorefrontPage } from '../../../types/index.js';
 import {
   adminCreateRange,
   adminDeleteRange,
@@ -15,7 +15,7 @@ import { formatDate } from '../../lib/utils.js';
 
 type Draft = {
   name: string;
-  storefrontPath: string;
+  storefrontPages: StorefrontPage[];
   storefrontEnabled: boolean;
   partnerEnabled: boolean;
   sortOrder: string;
@@ -24,7 +24,7 @@ type Draft = {
 function emptyDraft(): Draft {
   return {
     name: '',
-    storefrontPath: '',
+    storefrontPages: ['padel'],
     storefrontEnabled: true,
     partnerEnabled: true,
     sortOrder: '',
@@ -35,7 +35,7 @@ function startDraft(range?: CatalogRange): Draft {
   if (!range) return emptyDraft();
   return {
     name: range.name,
-    storefrontPath: range.storefrontPath ?? '',
+    storefrontPages: range.storefrontPages ?? ['padel'],
     storefrontEnabled: range.storefrontEnabled,
     partnerEnabled: range.partnerEnabled,
     sortOrder: String(range.sortOrder),
@@ -109,7 +109,7 @@ export default function AdminRangesPage() {
     try {
       const payload = {
         name,
-        storefrontPath: draft.storefrontPath.trim(),
+        storefrontPages: draft.storefrontPages,
         storefrontEnabled: draft.storefrontEnabled,
         partnerEnabled: draft.partnerEnabled,
         sortOrder: draft.sortOrder.trim() ? Number(draft.sortOrder) : ranges.length,
@@ -238,7 +238,7 @@ export default function AdminRangesPage() {
                 </div>
                 <div className="min-w-0 flex-1">
                   <h2 className="truncate text-base font-semibold text-gray-900 dark:text-gray-100">{range.name}</h2>
-                  {range.storefrontPath && <p className="mt-1 text-xs font-medium text-gray-500 dark:text-gray-400">Page /{range.storefrontPath}</p>}
+                  <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">Pages: {range.storefrontPages.length ? range.storefrontPages.join(', ') : 'none'}</p>
                   <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
                     Sort {range.sortOrder} · Updated {formatDate(range.updatedAt)}
                   </p>
@@ -322,7 +322,7 @@ export default function AdminRangesPage() {
                                 </div>
                                 <div className="space-y-1">
                                   <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">{range.name}</p>
-                                  {range.storefrontPath && <p className="text-xs text-gray-500 dark:text-gray-400">Page /{range.storefrontPath}</p>}
+                                  <p className="text-xs text-gray-500 dark:text-gray-400">Pages: {range.storefrontPages.length ? range.storefrontPages.join(', ') : 'none'}</p>
                                 </div>
                               </div>
                             </td>
@@ -479,18 +479,28 @@ export default function AdminRangesPage() {
                 />
               </label>
 
-              <label className="block space-y-1">
-                <span className="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">Storefront page</span>
-                <select
-                  value={draft.storefrontPath}
-                  onChange={(e) => setDraft((current) => ({ ...current, storefrontPath: e.target.value }))}
-                  className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 dark:border-gray-700 dark:bg-gray-950 dark:text-gray-100"
-                >
-                  <option value="">Main storefront</option>
-                  <option value="pickle">Pickleball page (/pickle)</option>
-                </select>
-                <span className="block text-xs text-gray-500 dark:text-gray-400">Assign multiple ranges to the Pickleball page to show them together there.</span>
-              </label>
+              <div className="space-y-2">
+                <span className="block text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">Show this range on</span>
+                {([
+                  ['padel', 'Padel'],
+                  ['pickle', 'Pickle'],
+                ] as const).map(([page, label]) => (
+                  <label key={page} className="flex items-center gap-3 rounded-xl border border-gray-200 bg-gray-50 px-3 py-3 text-sm text-gray-700 dark:border-gray-700 dark:bg-gray-950 dark:text-gray-300">
+                    <input
+                      type="checkbox"
+                      checked={draft.storefrontPages.includes(page)}
+                      onChange={(event) => setDraft((current) => ({
+                        ...current,
+                        storefrontPages: event.target.checked
+                          ? [...new Set([...current.storefrontPages, page])]
+                          : current.storefrontPages.filter((item) => item !== page),
+                      }))}
+                      className="h-4 w-4 rounded border-gray-300 text-navy-800 focus:ring-navy-500"
+                    />
+                    <span>{label}</span>
+                  </label>
+                ))}
+              </div>
 
               <label className="block space-y-1">
                 <span className="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">Sort order</span>

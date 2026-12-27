@@ -298,10 +298,12 @@ export interface PartnerOnboardingAsset {
   updatedAt: string;
 }
 
+export type StorefrontPage = 'padel' | 'pickle';
+
 export interface CatalogRange {
   id: string;
   name: string;
-  storefrontPath: string | null;
+  storefrontPages: StorefrontPage[];
   storefrontEnabled: boolean;
   partnerEnabled: boolean;
   sortOrder: number;
@@ -313,6 +315,7 @@ export interface CatalogRangeRow {
   id: string;
   name: string;
   storefront_path: string | null;
+  storefront_pages: string;
   storefront_enabled: number;
   partner_enabled: number;
   sort_order: number;
