@@ -107,6 +107,7 @@ export async function createRange(
   db: D1Database,
   data: {
     name: string;
+    storefrontPath?: string | null;
     storefrontEnabled?: boolean;
     partnerEnabled?: boolean;
     sortOrder?: number;
