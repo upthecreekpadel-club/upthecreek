@@ -15,12 +15,6 @@ interface HomepageReview {
 
 function ReviewCarousel({ reviews }: { reviews: HomepageReview[] }) {
   const [activeIndex, setActiveIndex] = useState(0);
-  if (reviews.length === 0) return null;
-  const active = reviews[activeIndex];
-
-  function move(offset: number) {
-    setActiveIndex((index) => (index + offset + reviews.length) % reviews.length);
-  }
 
   useEffect(() => {
     if (reviews.length < 2) return;
@@ -29,6 +23,13 @@ function ReviewCarousel({ reviews }: { reviews: HomepageReview[] }) {
     }, 5000);
     return () => window.clearInterval(timer);
   }, [reviews.length]);
+
+  if (reviews.length === 0) return null;
+  const active = reviews[activeIndex] ?? reviews[0];
+
+  function move(offset: number) {
+    setActiveIndex((index) => (index + offset + reviews.length) % reviews.length);
+  }
 
   return (
     <section aria-label="Customer reviews" className="mt-12">
