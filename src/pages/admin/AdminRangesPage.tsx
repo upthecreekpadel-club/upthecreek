@@ -480,14 +480,16 @@ export default function AdminRangesPage() {
               </label>
 
               <label className="block space-y-1">
-                <span className="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">Storefront page path</span>
-                <input
+                <span className="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">Storefront page</span>
+                <select
                   value={draft.storefrontPath}
-                  onChange={(e) => setDraft((current) => ({ ...current, storefrontPath: e.target.value.replace(/^\/+|\/+$/g, '').toLowerCase() }))}
-                  placeholder="Leave blank for the main storefront"
+                  onChange={(e) => setDraft((current) => ({ ...current, storefrontPath: e.target.value }))}
                   className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 dark:border-gray-700 dark:bg-gray-950 dark:text-gray-100"
-                />
-                <span className="block text-xs text-gray-500 dark:text-gray-400">For example, use “pickle” to place this range on /pickle. Multiple ranges can share a page.</span>
+                >
+                  <option value="">Main storefront</option>
+                  <option value="pickle">Pickleball page (/pickle)</option>
+                </select>
+                <span className="block text-xs text-gray-500 dark:text-gray-400">Assign multiple ranges to the Pickleball page to show them together there.</span>
               </label>
 
               <label className="block space-y-1">
