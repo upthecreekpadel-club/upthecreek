@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { BrowserRouter, Navigate, Routes, Route, useLocation } from 'react-router-dom';
+import { BrowserRouter, Navigate, Routes, Route, useLocation, type Location } from 'react-router-dom';
 import HomePage       from './pages/HomePage.js';
 import ProductPage    from './pages/ProductPage.js';
 import CollabsPage from './pages/CollabsPage.js';
@@ -29,55 +29,72 @@ import { BasketProvider } from './context/BasketContext.js';
 import { BasketBar } from './components/basket/BasketBar.js';
 
 function ScrollToTop() {
-  const { pathname, hash } = useLocation();
+  const { pathname, hash, state } = useLocation();
 
   useEffect(() => {
-    if (hash) return;
+    if (hash || (state as { backgroundLocation?: Location } | null)?.backgroundLocation) return;
     window.scrollTo(0, 0);
-  }, [pathname, hash]);
+  }, [pathname, hash, state]);
 
   return null;
+}
+
+function AppRoutes() {
+  const location = useLocation();
+  const backgroundLocation = (location.state as { backgroundLocation?: Location } | null)?.backgroundLocation;
+
+  return (
+    <>
+      <ScrollToTop />
+      <div className="pb-24 sm:pb-20">
+        <Routes location={backgroundLocation ?? location}>
+          <Route path="/"              element={<HomePage />} />
+          <Route path="/product/:id"  element={<ProductPage />} />
+          <Route path="/collabs"      element={<CollabsPage />} />
+          <Route path="/pickle"       element={<PicklePage />} />
+          <Route path="/collabs/:id"  element={<ProductPage channel="collabs" backHref="/collabs" backLabel="Back to collabs" />} />
+          <Route path="/checkout"     element={<BasketPage />} />
+          <Route path="/basket"       element={<Navigate to="/checkout" replace />} />
+          <Route path="/success"      element={<SuccessPage />} />
+          <Route path="/partners"     element={<PartnersFunnelPage />} />
+          <Route path="/partners/login" element={<PartnersLoginPage />} />
+          <Route path="/partners/portal" element={<PartnersDashboardPage />} />
+          <Route path="/partners/dashboard" element={<PartnersDashboardPage />} />
+          <Route path="/admin/login"  element={<AdminLoginPage />} />
+          <Route path="/admin"        element={<AdminLayout />}>
+            <Route index              element={<AdminHomePage />} />
+            <Route path="orders"      element={<AdminOrdersPage />} />
+            <Route path="partners"    element={<AdminPartnersPage />} />
+            <Route path="stock-orders" element={<AdminStockOrdersPage />} />
+            <Route path="discount-codes" element={<AdminDiscountCodesPage />} />
+            <Route path="products"    element={<AdminProductsPage />} />
+            <Route path="products/new" element={<AdminProductCreatePage />} />
+            <Route path="ranges"      element={<AdminRangesPage />} />
+            <Route path="catalog"     element={<AdminCatalogPage />} />
+            <Route path="catalogue-recovery" element={<AdminCatalogueRecoveryPage />} />
+            <Route path="logs"        element={<AdminLogsPage />} />
+            <Route path="settings"    element={<AdminSettingsPage />} />
+            <Route path="reviews"     element={<AdminReviewsPage />} />
+          </Route>
+          <Route path="*"             element={<NotFoundPage />} />
+        </Routes>
+        {backgroundLocation && (
+          <Routes>
+            <Route path="/product/:id" element={<ProductPage />} />
+            <Route path="/collabs/:id" element={<ProductPage channel="collabs" backHref="/collabs" backLabel="Back to collabs" />} />
+          </Routes>
+        )}
+      </div>
+      <BasketBar />
+    </>
+  );
 }
 
 export default function App() {
   return (
     <BrowserRouter>
       <BasketProvider>
-        <ScrollToTop />
-        <div className="pb-24 sm:pb-20">
-          <Routes>
-            <Route path="/"              element={<HomePage />} />
-            <Route path="/product/:id"  element={<ProductPage />} />
-            <Route path="/collabs"      element={<CollabsPage />} />
-            <Route path="/pickle"       element={<PicklePage />} />
-            <Route path="/collabs/:id"  element={<ProductPage channel="collabs" backHref="/collabs" backLabel="Back to collabs" />} />
-            <Route path="/checkout"     element={<BasketPage />} />
-            <Route path="/basket"       element={<Navigate to="/checkout" replace />} />
-            <Route path="/success"      element={<SuccessPage />} />
-            <Route path="/partners"     element={<PartnersFunnelPage />} />
-            <Route path="/partners/login" element={<PartnersLoginPage />} />
-            <Route path="/partners/portal" element={<PartnersDashboardPage />} />
-            <Route path="/partners/dashboard" element={<PartnersDashboardPage />} />
-            <Route path="/admin/login"  element={<AdminLoginPage />} />
-            <Route path="/admin"        element={<AdminLayout />}>
-              <Route index              element={<AdminHomePage />} />
-              <Route path="orders"      element={<AdminOrdersPage />} />
-              <Route path="partners"    element={<AdminPartnersPage />} />
-              <Route path="stock-orders" element={<AdminStockOrdersPage />} />
-              <Route path="discount-codes" element={<AdminDiscountCodesPage />} />
-              <Route path="products"    element={<AdminProductsPage />} />
-              <Route path="products/new" element={<AdminProductCreatePage />} />
-              <Route path="ranges"      element={<AdminRangesPage />} />
-              <Route path="catalog"     element={<AdminCatalogPage />} />
-              <Route path="catalogue-recovery" element={<AdminCatalogueRecoveryPage />} />
-              <Route path="logs"        element={<AdminLogsPage />} />
-              <Route path="settings"    element={<AdminSettingsPage />} />
-              <Route path="reviews"     element={<AdminReviewsPage />} />
-            </Route>
-            <Route path="*"             element={<NotFoundPage />} />
-          </Routes>
-        </div>
-        <BasketBar />
+        <AppRoutes />
       </BasketProvider>
     </BrowserRouter>
   );
