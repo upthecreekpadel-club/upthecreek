@@ -40,6 +40,21 @@ export async function ensureRangeSchema(db: D1Database): Promise<void> {
     )
   `).run();
 
+  const columns = await db.prepare('PRAGMA table_info(ranges)').all<{ name: string }>();
+  const columnNames = new Set((columns.results ?? []).map((column) => column.name));
+  if (!columnNames.has('storefront_pages')) {
+    await db.prepare(`ALTER TABLE ranges ADD COLUMN storefront_pages TEXT NOT NULL DEFAULT '["padel"]'`).run();
+    if (columnNames.has('storefront_path')) {
+      await db.prepare(`
+        UPDATE ranges
+        SET storefront_pages = CASE
+          WHEN LOWER(TRIM(COALESCE(storefront_path, ''))) = 'pickle' THEN '["pickle"]'
+          ELSE '["padel"]'
+        END
+      `).run();
+    }
+  }
+
   await db.prepare('CREATE INDEX IF NOT EXISTS idx_ranges_sort_order ON ranges(sort_order)').run();
 
   await db.prepare(`
@@ -130,8 +145,8 @@ export async function createRange(
   await db
     .prepare(`
       INSERT INTO ranges
-        (id, name, storefront_path, storefront_pages, storefront_enabled, partner_enabled, sort_order, created_at, updated_at)
-      VALUES (?, ?, NULL, ?, ?, ?, ?, datetime('now'), datetime('now'))
+        (id, name, storefront_pages, storefront_enabled, partner_enabled, sort_order, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, datetime('now'), datetime('now'))
     `)
     .bind(id, data.name.trim(), JSON.stringify(storefrontPages), storefrontEnabled ? 1 : 0, partnerEnabled ? 1 : 0, sortOrder)
     .run();
@@ -167,8 +182,8 @@ export async function updateRange(
     await db
       .prepare(`
         INSERT OR REPLACE INTO ranges
-          (id, name, storefront_path, storefront_pages, storefront_enabled, partner_enabled, sort_order, created_at, updated_at)
-        VALUES (?, ?, NULL, ?, ?, ?, ?, datetime('now'), datetime('now'))
+          (id, name, storefront_pages, storefront_enabled, partner_enabled, sort_order, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, datetime('now'), datetime('now'))
       `)
       .bind(
         DEFAULT_RANGE.id,
