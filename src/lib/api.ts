@@ -556,6 +556,7 @@ export async function adminCreateRange(
   token: string,
   data: {
     name: string;
+    storefrontPath?: string | null;
     storefrontEnabled?: boolean;
     partnerEnabled?: boolean;
     sortOrder?: number;
@@ -573,6 +574,7 @@ export async function adminUpdateRange(
   id: string,
   data: {
     name?: string;
+    storefrontPath?: string | null;
     storefrontEnabled?: boolean;
     partnerEnabled?: boolean;
     sortOrder?: number;

@@ -15,6 +15,7 @@ import { formatDate } from '../../lib/utils.js';
 
 type Draft = {
   name: string;
+  storefrontPath: string;
   storefrontEnabled: boolean;
   partnerEnabled: boolean;
   sortOrder: string;
@@ -23,6 +24,7 @@ type Draft = {
 function emptyDraft(): Draft {
   return {
     name: '',
+    storefrontPath: '',
     storefrontEnabled: true,
     partnerEnabled: true,
     sortOrder: '',
@@ -33,6 +35,7 @@ function startDraft(range?: CatalogRange): Draft {
   if (!range) return emptyDraft();
   return {
     name: range.name,
+    storefrontPath: range.storefrontPath ?? '',
     storefrontEnabled: range.storefrontEnabled,
     partnerEnabled: range.partnerEnabled,
     sortOrder: String(range.sortOrder),
@@ -106,6 +109,7 @@ export default function AdminRangesPage() {
     try {
       const payload = {
         name,
+        storefrontPath: draft.storefrontPath.trim(),
         storefrontEnabled: draft.storefrontEnabled,
         partnerEnabled: draft.partnerEnabled,
         sortOrder: draft.sortOrder.trim() ? Number(draft.sortOrder) : ranges.length,
@@ -234,6 +238,7 @@ export default function AdminRangesPage() {
                 </div>
                 <div className="min-w-0 flex-1">
                   <h2 className="truncate text-base font-semibold text-gray-900 dark:text-gray-100">{range.name}</h2>
+                  {range.storefrontPath && <p className="mt-1 text-xs font-medium text-gray-500 dark:text-gray-400">Page /{range.storefrontPath}</p>}
                   <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
                     Sort {range.sortOrder} · Updated {formatDate(range.updatedAt)}
                   </p>
@@ -317,6 +322,7 @@ export default function AdminRangesPage() {
                                 </div>
                                 <div className="space-y-1">
                                   <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">{range.name}</p>
+                                  {range.storefrontPath && <p className="text-xs text-gray-500 dark:text-gray-400">Page /{range.storefrontPath}</p>}
                                 </div>
                               </div>
                             </td>
@@ -471,6 +477,17 @@ export default function AdminRangesPage() {
                   onChange={(e) => setDraft((current) => ({ ...current, partnerEnabled: e.target.checked }))}
                   className="h-4 w-4 rounded border-gray-300 text-navy-800 focus:ring-navy-500"
                 />
+              </label>
+
+              <label className="block space-y-1">
+                <span className="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">Storefront page path</span>
+                <input
+                  value={draft.storefrontPath}
+                  onChange={(e) => setDraft((current) => ({ ...current, storefrontPath: e.target.value.replace(/^\/+|\/+$/g, '').toLowerCase() }))}
+                  placeholder="Leave blank for the main storefront"
+                  className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 dark:border-gray-700 dark:bg-gray-950 dark:text-gray-100"
+                />
+                <span className="block text-xs text-gray-500 dark:text-gray-400">For example, use “pickle” to place this range on /pickle. Multiple ranges can share a page.</span>
               </label>
 
               <label className="block space-y-1">
