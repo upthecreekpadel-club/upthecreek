@@ -24,19 +24,10 @@ export default function PicklePage() {
         </div>
         <div className="relative mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 lg:py-18">
           <div className="max-w-3xl space-y-5">
-            <div className="flex items-center justify-between gap-5">
-              <div className="min-w-0">
-                <p className="text-[11px] font-bold uppercase tracking-[0.3em] text-white/50">Up the Creek</p>
-                <h1 className="mt-2 text-4xl font-black tracking-tight text-white sm:text-5xl">
-                  Pickleball shirts
-                </h1>
-              </div>
-              <img
-                src="/PCKL-logo.svg"
-                alt="PCKL"
-                className="w-20 flex-shrink-0 object-contain brightness-0 invert sm:w-28"
-              />
-            </div>
+            <p className="text-[11px] font-bold uppercase tracking-[0.3em] text-white/50">Up the Creek</p>
+            <h1 className="max-w-2xl text-4xl font-black tracking-tight text-white sm:text-5xl">
+              Pickleball shirts
+            </h1>
             <p className="max-w-xl text-sm leading-relaxed text-white/75 sm:text-base">
               Explore our pickleball ranges.
             </p>
@@ -72,8 +63,13 @@ export default function PicklePage() {
               const rangeProducts = products.filter((product) => product.rangeId === range.id);
               return (
                 <section key={range.id} aria-labelledby={`pickle-range-${range.id}`}>
-                  <h2 id={`pickle-range-${range.id}`} className="mb-8 border-b border-navy-800/10 pb-4 text-2xl font-black tracking-tight text-navy-900 sm:text-3xl">
-                    {range.name}
+                  <h2 id={`pickle-range-${range.id}`} className="mb-8 flex items-center gap-3 border-b border-navy-800/10 pb-4 text-2xl font-black tracking-tight text-navy-900 sm:gap-4 sm:text-3xl">
+                    {range.name.trim().toLowerCase() === 'pckl by utc' ? (
+                      <>
+                        <img src="/PCKL-logo.svg" alt="PCKL" className="w-20 flex-shrink-0 object-contain sm:w-28" />
+                        <span>by UTC</span>
+                      </>
+                    ) : range.name}
                   </h2>
                   <ProductGrid products={rangeProducts} />
                 </section>
