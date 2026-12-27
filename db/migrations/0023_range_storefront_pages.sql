@@ -1,7 +1,2 @@
-ALTER TABLE ranges ADD COLUMN storefront_pages TEXT NOT NULL DEFAULT '["padel"]';
-
-UPDATE ranges
-SET storefront_pages = CASE
-  WHEN LOWER(TRIM(COALESCE(storefront_path, ''))) = 'pickle' THEN '["pickle"]'
-  ELSE '["padel"]'
-END;
+-- storefront_pages is added idempotently by server/ranges/repository.ts.
+SELECT 1;
