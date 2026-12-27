@@ -200,7 +200,7 @@ export async function handleListRanges(env: Env): Promise<Response> {
 export async function handleCreateRange(env: Env, request: Request): Promise<Response> {
   let body: {
     name?: string;
-    storefrontPath?: string | null;
+    storefrontPages?: Array<'padel' | 'pickle'>;
     storefrontEnabled?: boolean;
     partnerEnabled?: boolean;
     sortOrder?: number | string;
@@ -218,7 +218,7 @@ export async function handleCreateRange(env: Env, request: Request): Promise<Res
   try {
     const range = await createRange(env.DB, {
       name,
-      storefrontPath: body.storefrontPath,
+      storefrontPages: body.storefrontPages,
       storefrontEnabled: body.storefrontEnabled,
       partnerEnabled: body.partnerEnabled,
       sortOrder: parseOptionalInt(body.sortOrder ?? null) ?? 0,
@@ -233,7 +233,7 @@ export async function handleCreateRange(env: Env, request: Request): Promise<Res
 export async function handleUpdateRange(env: Env, id: string, request: Request): Promise<Response> {
   let body: {
     name?: string;
-    storefrontPath?: string | null;
+    storefrontPages?: Array<'padel' | 'pickle'>;
     storefrontEnabled?: boolean;
     partnerEnabled?: boolean;
     sortOrder?: number | string;
@@ -251,7 +251,7 @@ export async function handleUpdateRange(env: Env, id: string, request: Request):
   const nextSortOrder = body.sortOrder !== undefined ? parseOptionalInt(body.sortOrder) ?? existing.sortOrder : undefined;
   const range = await updateRange(env.DB, id, {
     name: body.name?.trim() || undefined,
-    storefrontPath: body.storefrontPath,
+    storefrontPages: body.storefrontPages,
     storefrontEnabled: body.storefrontEnabled ?? existing.storefrontEnabled,
     partnerEnabled: body.partnerEnabled ?? existing.partnerEnabled,
     sortOrder: nextSortOrder,
