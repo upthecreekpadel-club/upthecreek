@@ -130,7 +130,7 @@ export default function HomePage() {
             to="/pickle"
             className="relative z-20 mt-8 block w-full bg-brand-400 px-4 py-3 text-center text-xs font-black uppercase tracking-[0.16em] text-white shadow-lg transition-colors hover:bg-brand-300 sm:py-4 sm:text-sm"
           >
-            <span className="block">Check out our Pickleball collection</span>
+            <span className="block">Check out our new Pickleball collection</span>
             <span className="mt-1 block text-[10px] tracking-[0.22em] sm:text-xs">PCKL by UTC</span>
           </Link>
         </div>
