@@ -22,6 +22,14 @@ function ReviewCarousel({ reviews }: { reviews: HomepageReview[] }) {
     setActiveIndex((index) => (index + offset + reviews.length) % reviews.length);
   }
 
+  useEffect(() => {
+    if (reviews.length < 2) return;
+    const timer = window.setInterval(() => {
+      setActiveIndex((index) => (index + 1) % reviews.length);
+    }, 5000);
+    return () => window.clearInterval(timer);
+  }, [reviews.length]);
+
   return (
     <section aria-label="Customer reviews" className="mt-12">
       <div className="relative mx-auto flex min-h-64 max-w-4xl flex-col items-center justify-center overflow-hidden rounded-[1.75rem] border border-navy-800/10 bg-white p-3 shadow-[0_18px_55px_rgba(5,13,31,0.12)] sm:p-6">
