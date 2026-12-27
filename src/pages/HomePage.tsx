@@ -59,10 +59,10 @@ export default function HomePage() {
   const { hash } = useLocation();
 
   const orderedRanges = ranges
-    .filter((range) => range.storefrontEnabled && products.some((product) => product.rangeId === range.id))
+    .filter((range) => range.storefrontEnabled && !range.storefrontPath && products.some((product) => product.rangeId === range.id))
     .slice()
     .sort((left, right) => left.sortOrder - right.sortOrder || left.name.localeCompare(right.name));
-  const rangedProductIds = new Set(orderedRanges.map((range) => range.id));
+  const rangedProductIds = new Set(ranges.filter((range) => range.storefrontEnabled).map((range) => range.id));
   const unassignedProducts = products.filter((product) => !product.rangeId || !rangedProductIds.has(product.rangeId));
   const [reviews, setReviews] = useState<HomepageReview[]>([]);
 
