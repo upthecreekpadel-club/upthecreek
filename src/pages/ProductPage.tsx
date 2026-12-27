@@ -1,6 +1,6 @@
 import { isGarment } from '../../types/size-guides.js';
-import { useState, useMemo, memo, useRef, useEffect } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useState, useMemo, memo, useRef, useEffect, type ReactNode } from 'react';
+import { useParams, Link, useLocation, useNavigate } from 'react-router-dom';
 import { useProduct } from '../hooks/useProduct.js';
 import { ImageGallery, PersonalisationCanvas } from '../components/product/ImageGallery.js';
 import { ColorSwatch } from '../components/product/ColorSwatch.js';
@@ -54,6 +54,9 @@ export default function ProductPage({
   backHref = '/#collection',
   backLabel = 'Back to shop',
 }: ProductPageProps) {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const isOverlay = Boolean((location.state as { backgroundLocation?: unknown } | null)?.backgroundLocation);
   const { id } = useParams<{ id: string }>();
   const productId = id ? decodeURIComponent(id) : undefined;
   const { product, loading, error } = useProduct(productId, channel);
@@ -213,9 +216,25 @@ export default function ProductPage({
     setBasketOptionsOpen(false);
   }
 
-  if (loading) return <PageLoader />;
+  function wrapPage(content: ReactNode) {
+    if (!isOverlay) return content;
+    return (
+      <div
+        className="fixed inset-0 z-[60] overflow-y-auto bg-black/70 p-0 sm:p-5"
+        onMouseDown={(event) => {
+          if (event.target === event.currentTarget) navigate(-1);
+        }}
+      >
+        <div className="min-h-screen bg-cream sm:mx-auto sm:min-h-[calc(100dvh-2.5rem)] sm:max-w-7xl sm:overflow-hidden sm:rounded-2xl">
+          {content}
+        </div>
+      </div>
+    );
+  }
+
+  if (loading) return wrapPage(<PageLoader />);
   if (error || !product) {
-    return <ErrorMessage message={error ?? 'Product not found'} />;
+    return wrapPage(<ErrorMessage message={error ?? 'Product not found'} />);
   }
 
   const showSizeGuide = isGarment(product);
@@ -230,7 +249,7 @@ export default function ProductPage({
   const needsColour = !selectedColor;
   const needsSize   = selectedColor && !selectedSize;
 
-  return (
+  return wrapPage(
     <div id="top" className="min-h-screen bg-cream">
 
       {/* ── Header — integrates mini-preview on scroll (mobile) ── */}
@@ -276,12 +295,22 @@ export default function ProductPage({
             </div>
 
             {/* Back link — always visible, pushed right */}
-            <Link
-              to={backHref}
-              className="ml-auto flex-shrink-0 text-xs font-bold tracking-widest uppercase text-gray-400 hover:text-navy-800 transition-colors"
-            >
-              ← {backLabel}
-            </Link>
+            {isOverlay ? (
+              <button
+                type="button"
+                onClick={() => navigate(-1)}
+                className="ml-auto flex-shrink-0 text-xs font-bold tracking-widest uppercase text-gray-400 hover:text-navy-800 transition-colors"
+              >
+                Close
+              </button>
+            ) : (
+              <Link
+                to={backHref}
+                className="ml-auto flex-shrink-0 text-xs font-bold tracking-widest uppercase text-gray-400 hover:text-navy-800 transition-colors"
+              >
+                ← {backLabel}
+              </Link>
+            )}
 
           </div>
         </div>
