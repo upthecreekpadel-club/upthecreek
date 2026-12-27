@@ -8,10 +8,12 @@ import { ErrorMessage } from '../components/ui/ErrorMessage.js';
 export default function PicklePage() {
   const { products, loading: productsLoading, error: productsError } = useProducts('storefront');
   const { ranges, loading: rangesLoading, error: rangesError } = useRanges('storefront');
-  const range = ranges.find((item) => item.name.trim().toLowerCase() === 'pickleball');
-  const pickleballProducts = range
-    ? products.filter((product) => product.rangeId === range.id)
-    : [];
+  const pickleRanges = ranges
+    .filter((item) => item.storefrontPath === 'pickle')
+    .slice()
+    .sort((left, right) => left.sortOrder - right.sortOrder || left.name.localeCompare(right.name));
+  const rangeIds = new Set(pickleRanges.map((item) => item.id));
+  const pickleballProducts = products.filter((product) => product.rangeId && rangeIds.has(product.rangeId));
 
   return (
     <div className="min-h-screen bg-cream text-navy-900">
@@ -27,7 +29,7 @@ export default function PicklePage() {
               Pickleball shirts
             </h1>
             <p className="max-w-xl text-sm leading-relaxed text-white/75 sm:text-base">
-              Explore the Up the Creek pickleball range.
+              Explore our pickleball ranges.
             </p>
             <div className="flex flex-wrap gap-3 pt-2">
               <Link
@@ -48,15 +50,27 @@ export default function PicklePage() {
           <ErrorMessage message={productsError} />
         ) : rangesError ? (
           <ErrorMessage message={rangesError} />
-        ) : !range ? (
+        ) : pickleRanges.length === 0 ? (
           <div className="rounded-2xl border border-navy-900/10 bg-white p-8 text-center">
             <h2 className="text-xl font-black text-navy-900">Pickleball range coming soon</h2>
             <p className="mt-2 text-sm text-navy-900/60">
-              The range will appear here once it has been set up.
+              Assign one or more storefront ranges to the “pickle” page in Admin → Ranges to display them here.
             </p>
           </div>
         ) : (
-          <ProductGrid products={pickleballProducts} />
+          <div className="space-y-16">
+            {pickleRanges.map((range) => {
+              const rangeProducts = products.filter((product) => product.rangeId === range.id);
+              return (
+                <section key={range.id} aria-labelledby={`pickle-range-${range.id}`}>
+                  <h2 id={`pickle-range-${range.id}`} className="mb-8 border-b border-navy-800/10 pb-4 text-2xl font-black tracking-tight text-navy-900 sm:text-3xl">
+                    {range.name}
+                  </h2>
+                  <ProductGrid products={rangeProducts} />
+                </section>
+              );
+            })}
+          </div>
         )}
       </main>
     </div>
