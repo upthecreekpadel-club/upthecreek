@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import type { Product } from '../../../types/index.js';
 import { formatPriceRange, formatPrice, cn } from '../../lib/utils.js';
 import { calculateCommissionFromGross } from '../../lib/pricing.js';
@@ -12,6 +12,7 @@ interface ProductCardProps {
 }
 
 export function ProductCard({ product, priceLabel, toPrefix = '/product', showPartnerMargins = false }: ProductCardProps) {
+  const location = useLocation();
   const rrp = product.minPrice > 0 ? product.minPrice : product.maxPrice > 0 ? product.maxPrice : 0;
   const rawPartnerPrice = product.pricingMatrix?.partnerPrice?.trim();
   const parsedPartnerPrice = rawPartnerPrice ? parseFloat(rawPartnerPrice) : NaN;
@@ -30,6 +31,7 @@ export function ProductCard({ product, priceLabel, toPrefix = '/product', showPa
   return (
     <Link
       to={`${toPrefix}/${encodeURIComponent(product.id)}`}
+      state={{ backgroundLocation: location }}
       className="group block w-full max-w-[18rem] focus:outline-none"
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
