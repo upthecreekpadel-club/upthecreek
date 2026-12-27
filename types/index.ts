@@ -301,6 +301,7 @@ export interface PartnerOnboardingAsset {
 export interface CatalogRange {
   id: string;
   name: string;
+  storefrontPath: string | null;
   storefrontEnabled: boolean;
   partnerEnabled: boolean;
   sortOrder: number;
@@ -311,6 +312,7 @@ export interface CatalogRange {
 export interface CatalogRangeRow {
   id: string;
   name: string;
+  storefront_path: string | null;
   storefront_enabled: number;
   partner_enabled: number;
   sort_order: number;
