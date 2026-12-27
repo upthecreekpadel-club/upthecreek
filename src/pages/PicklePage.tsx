@@ -24,10 +24,19 @@ export default function PicklePage() {
         </div>
         <div className="relative mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 lg:py-18">
           <div className="max-w-3xl space-y-5">
-            <p className="text-[11px] font-bold uppercase tracking-[0.3em] text-white/50">Up the Creek</p>
-            <h1 className="max-w-2xl text-4xl font-black tracking-tight text-white sm:text-5xl">
-              Pickleball shirts
-            </h1>
+            <div className="flex items-center justify-between gap-5">
+              <div className="min-w-0">
+                <p className="text-[11px] font-bold uppercase tracking-[0.3em] text-white/50">Up the Creek</p>
+                <h1 className="mt-2 text-4xl font-black tracking-tight text-white sm:text-5xl">
+                  Pickleball shirts
+                </h1>
+              </div>
+              <img
+                src="/PCKL-black.png"
+                alt="PCKL"
+                className="w-20 flex-shrink-0 object-contain brightness-0 invert sm:w-28"
+              />
+            </div>
             <p className="max-w-xl text-sm leading-relaxed text-white/75 sm:text-base">
               Explore our pickleball ranges.
             </p>
