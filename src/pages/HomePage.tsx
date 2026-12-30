@@ -276,7 +276,7 @@ export default function HomePage() {
               />
             </div>
             <a
-              href="https://ump1re-web.pages.dev/americano/"
+              href="https://americano.ump1re.net"
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex min-h-14 w-full items-center justify-center gap-3 rounded-full bg-[#0a090f] px-6 py-3 text-[#dcff00] transition-transform hover:scale-[1.02] sm:max-w-md"
